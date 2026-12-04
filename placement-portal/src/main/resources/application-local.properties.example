@@ -1,0 +1,8 @@
+# Copy this file to application-local.properties and fill in your values.
+# application-local.properties is gitignored and must not be committed.
+
+spring.datasource.username=root
+spring.datasource.password=root
+
+spring.security.oauth2.client.registration.google.client-id=YOUR_GOOGLE_CLIENT_ID
+spring.security.oauth2.client.registration.google.client-secret=YOUR_GOOGLE_CLIENT_SECRET
