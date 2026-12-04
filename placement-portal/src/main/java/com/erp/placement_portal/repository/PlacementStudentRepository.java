@@ -20,6 +20,6 @@ public interface PlacementStudentRepository extends JpaRepository<PlacementStude
     @Query("SELECT ps FROM PlacementStudent ps JOIN FETCH ps.student s LEFT JOIN FETCH s.domain LEFT JOIN FETCH s.specialisation JOIN FETCH ps.placement p JOIN FETCH p.organisation ORDER BY ps.date DESC")
     List<PlacementStudent> findAllWithDetails();
 
-    @Query("SELECT ps FROM PlacementStudent ps JOIN FETCH ps.student s JOIN FETCH ps.placement p WHERE ps.id = :id")
+    @Query("SELECT ps FROM PlacementStudent ps JOIN FETCH ps.student s LEFT JOIN FETCH s.domain LEFT JOIN FETCH s.specialisation LEFT JOIN FETCH s.placement JOIN FETCH ps.placement p JOIN FETCH p.organisation WHERE ps.id = :id")
     Optional<PlacementStudent> findByIdWithStudentAndPlacement(@Param("id") Integer id);
 }

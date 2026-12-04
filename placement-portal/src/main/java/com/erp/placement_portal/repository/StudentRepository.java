@@ -9,6 +9,6 @@ import java.util.Optional;
 
 public interface StudentRepository extends JpaRepository<Student, Integer> {
 
-    @Query("SELECT s FROM Student s LEFT JOIN FETCH s.domain LEFT JOIN FETCH s.specialisation LEFT JOIN FETCH s.placement WHERE LOWER(s.email) = LOWER(:email)")
+    @Query("SELECT s FROM Student s LEFT JOIN FETCH s.domain LEFT JOIN FETCH s.specialisation LEFT JOIN FETCH s.placement p LEFT JOIN FETCH p.organisation WHERE LOWER(s.email) = LOWER(:email)")
     Optional<Student> findWithDetailsByEmailIgnoreCase(@Param("email") String email);
 }
