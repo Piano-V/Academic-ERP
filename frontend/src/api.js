@@ -70,3 +70,23 @@ export function applyToOffer(placementId, cvFile, about) {
 export function getStudentCvUrl(applicationId) {
   return `${API_BASE}/api/student/applications/${applicationId}/cv`;
 }
+
+export function getAdminOffers() {
+  return request('/api/admin/offers');
+}
+
+export function getAdminApplications() {
+  return request('/api/admin/applications');
+}
+
+export function updateApplicationDecision(applicationId, acceptance, comments) {
+  return request(`/api/admin/applications/${applicationId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ acceptance, comments })
+  });
+}
+
+export function getAdminCvUrl(applicationId) {
+  return `${API_BASE}/api/admin/applications/${applicationId}/cv`;
+}

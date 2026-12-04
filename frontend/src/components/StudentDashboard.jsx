@@ -210,9 +210,10 @@ export default function StudentDashboard({ user, onLogout }) {
                         <th>Organisation</th>
                         <th>Role</th>
                         <th>Applied On</th>
+                        <th>Your Note</th>
                         <th>CV</th>
                         <th>Status</th>
-                        <th>Comments</th>
+                        <th>Reviewer Comments</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -221,6 +222,7 @@ export default function StudentDashboard({ user, onLogout }) {
                           <td>{app.organisationName}</td>
                           <td>{app.profile}</td>
                           <td>{new Date(app.date).toLocaleDateString()}</td>
+                          <td>{app.about || '-'}</td>
                           <td>
                             <a
                               href={getStudentCvUrl(app.id)}
