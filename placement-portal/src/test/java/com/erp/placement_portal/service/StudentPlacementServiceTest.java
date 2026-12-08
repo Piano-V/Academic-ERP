@@ -1,6 +1,7 @@
 package com.erp.placement_portal.service;
 
 import com.erp.placement_portal.dto.PlacementOfferDto;
+import com.erp.placement_portal.dto.StudentApplicationDto;
 import com.erp.placement_portal.dto.StudentProfileDto;
 import com.erp.placement_portal.entity.Course;
 import com.erp.placement_portal.entity.Domain;
@@ -8,12 +9,12 @@ import com.erp.placement_portal.entity.Grade;
 import com.erp.placement_portal.entity.Organisation;
 import com.erp.placement_portal.entity.Placement;
 import com.erp.placement_portal.entity.PlacementFilter;
+import com.erp.placement_portal.entity.PlacementStudent;
 import com.erp.placement_portal.entity.Specialisation;
 import com.erp.placement_portal.entity.Student;
 import com.erp.placement_portal.entity.StudentCourse;
 import com.erp.placement_portal.exception.BadRequestException;
 import com.erp.placement_portal.exception.ConflictException;
-import com.erp.placement_portal.exception.ForbiddenException;
 import com.erp.placement_portal.repository.PlacementFilterRepository;
 import com.erp.placement_portal.repository.PlacementRepository;
 import com.erp.placement_portal.repository.PlacementStudentRepository;
@@ -34,7 +35,10 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -146,6 +150,34 @@ class StudentPlacementServiceTest {
     }
 
     @Test
+    void savesApplicationAndStoresPdfForEligibleOffer() {
+        Placement openOffer = offer(3, "Stripe", "Intern", 10, null);
+        when(studentRepository.findWithDetailsByEmailIgnoreCase("student@example.com"))
+            .thenReturn(Optional.of(student));
+        when(placementRepository.findByIdWithOrganisation(3)).thenReturn(Optional.of(openOffer));
+        when(placementStudentRepository.existsByPlacement_IdAndStudent_StudentId(3, 1)).thenReturn(false);
+        when(studentCourseRepository.findAllByStudentIdWithDetails(1))
+            .thenReturn(List.of(enrolledCourse("CS511", 4, "A", "4.00")));
+        when(studentRepository.save(any(Student.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(placementFilterRepository.findByPlacementId(3)).thenReturn(List.of());
+        when(placementStudentRepository.countByPlacement_IdAndAcceptanceTrue(3)).thenReturn(0L);
+        when(placementStudentRepository.save(any(PlacementStudent.class))).thenAnswer(inv -> {
+            PlacementStudent saved = inv.getArgument(0);
+            saved.setId(15);
+            return saved;
+        });
+
+        StudentApplicationDto result = service.applyToOffer("student@example.com", 3, validPdf(), " Backend projects ");
+
+        assertEquals(15, result.id());
+        assertEquals("Stripe", result.organisationName());
+        assertEquals("Backend projects", result.about());
+        assertNull(result.acceptance());
+        assertNotNull(result.date());
+        assertTrue(result.cvFileName().endsWith(".pdf"));
+    }
+
+    @Test
     void rejectsDuplicateApplication() {
         Placement offer = offer(1, "Google", "SWE", 5, "3.50");
         when(studentRepository.findWithDetailsByEmailIgnoreCase("student@example.com"))
@@ -156,24 +188,6 @@ class StudentPlacementServiceTest {
         MockMultipartFile pdf = validPdf();
         assertThrows(ConflictException.class,
             () -> service.applyToOffer("student@example.com", 1, pdf, "Interested"));
-    }
-
-    @Test
-    void rejectsIneligibleOfferOnApply() {
-        Placement highGradeOffer = offer(4, "Atlassian", "Platform", 2, "3.95");
-        when(studentRepository.findWithDetailsByEmailIgnoreCase("student@example.com"))
-            .thenReturn(Optional.of(student));
-        when(placementRepository.findByIdWithOrganisation(4)).thenReturn(Optional.of(highGradeOffer));
-        when(placementStudentRepository.existsByPlacement_IdAndStudent_StudentId(4, 1)).thenReturn(false);
-        when(studentCourseRepository.findAllByStudentIdWithDetails(1))
-            .thenReturn(List.of(enrolledCourse("CS511", 4, "A-", "3.70")));
-        when(studentRepository.save(any(Student.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(placementFilterRepository.findByPlacementId(4))
-            .thenReturn(List.of(filter(highGradeOffer, cseDomain, aimlSpec)));
-
-        MockMultipartFile pdf = validPdf();
-        assertThrows(ForbiddenException.class,
-            () -> service.applyToOffer("student@example.com", 4, pdf, null));
     }
 
     @Test

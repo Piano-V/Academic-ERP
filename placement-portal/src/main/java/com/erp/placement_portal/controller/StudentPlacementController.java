@@ -4,6 +4,8 @@ import com.erp.placement_portal.dto.PlacementOfferDto;
 import com.erp.placement_portal.dto.StudentApplicationDto;
 import com.erp.placement_portal.dto.StudentProfileDto;
 import com.erp.placement_portal.service.StudentPlacementService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -15,7 +17,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -24,26 +26,30 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/student")
 @RequiredArgsConstructor
+@Tag(name = "Student Placement", description = "Student profile, eligible offers, CV upload, and applications")
 public class StudentPlacementController {
 
     private final StudentPlacementService studentPlacementService;
 
     @GetMapping("/profile")
+    @Operation(summary = "Get student profile and dynamically computed CGPA")
     public StudentProfileDto getProfile(Authentication authentication) {
         return studentPlacementService.getStudentProfile(authentication.getName());
     }
 
     @GetMapping("/offers")
+    @Operation(summary = "List placement offers eligible for the signed-in student")
     public List<PlacementOfferDto> getEligibleOffers(Authentication authentication) {
         return studentPlacementService.getEligibleOffers(authentication.getName());
     }
 
     @PostMapping(value = "/offers/{placementId}/apply", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Apply to an eligible placement offer with a PDF CV")
     public ResponseEntity<StudentApplicationDto> applyToOffer(
         Authentication authentication,
         @PathVariable Integer placementId,
-        @RequestParam("cv") MultipartFile cv,
-        @RequestParam(value = "about", required = false) String about
+        @RequestPart("cv") MultipartFile cv,
+        @RequestPart(value = "about", required = false) String about
     ) {
         StudentApplicationDto created = studentPlacementService.applyToOffer(
             authentication.getName(),

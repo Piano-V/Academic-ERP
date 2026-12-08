@@ -16,3 +16,4 @@ Thumbs.db
 .env.local
 uploads/
 placement-portal/uploads/
+docs/*_template.html
