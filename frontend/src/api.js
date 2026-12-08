@@ -71,6 +71,10 @@ export function getStudentCvUrl(applicationId) {
   return `${API_BASE}/api/student/applications/${applicationId}/cv`;
 }
 
+export function withdrawApplication(applicationId) {
+  return request(`/api/student/applications/${applicationId}`, { method: 'DELETE' });
+}
+
 export function getAdminOffers() {
   return request('/api/admin/offers');
 }

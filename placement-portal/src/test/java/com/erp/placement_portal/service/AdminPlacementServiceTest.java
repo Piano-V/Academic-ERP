@@ -140,4 +140,24 @@ class AdminPlacementServiceTest {
         assertEquals(false, updated.acceptance());
         assertNull(student.getPlacement());
     }
+
+    @Test
+    void rejectsAcceptanceWhenStudentAlreadyPlacedElsewhere() {
+        Organisation otherOrg = new Organisation();
+        otherOrg.setId(2);
+        otherOrg.setName("Microsoft");
+
+        Placement otherOffer = new Placement();
+        otherOffer.setId(2);
+        otherOffer.setOrganisation(otherOrg);
+        otherOffer.setProfile("SDE");
+        otherOffer.setIntake(3);
+
+        student.setPlacement(otherOffer);
+        when(placementStudentRepository.findByIdWithStudentAndPlacement(10))
+            .thenReturn(Optional.of(application));
+
+        assertThrows(ConflictException.class,
+            () -> service.updateDecision(10, new ApplicationDecisionRequest(true, "Selected")));
+    }
 }

@@ -3,7 +3,8 @@ import {
   getEligibleOffers,
   getMyApplications,
   getStudentCvUrl,
-  getStudentProfile
+  getStudentProfile,
+  withdrawApplication
 } from '../api.js';
 import ApplyModal from './ApplyModal.jsx';
 
@@ -16,6 +17,7 @@ export default function StudentDashboard({ user, onLogout }) {
   const [notice, setNotice] = useState('');
   const [selectedOffer, setSelectedOffer] = useState(null);
   const [showCourses, setShowCourses] = useState(false);
+  const [withdrawingId, setWithdrawingId] = useState(null);
 
   async function loadDashboard() {
     setLoading(true);
@@ -45,6 +47,21 @@ export default function StudentDashboard({ user, onLogout }) {
     setSelectedOffer(null);
     setNotice(`Application submitted for ${orgName}.`);
     loadDashboard();
+  }
+
+  async function handleWithdraw(app) {
+    setWithdrawingId(app.id);
+    setError('');
+    setNotice('');
+    try {
+      await withdrawApplication(app.id);
+      setNotice(`Withdrawn application for ${app.organisationName}.`);
+      await loadDashboard();
+    } catch (err) {
+      setError(err.message || 'Could not withdraw application.');
+    } finally {
+      setWithdrawingId(null);
+    }
   }
 
   function renderStatus(acceptance) {
@@ -214,6 +231,7 @@ export default function StudentDashboard({ user, onLogout }) {
                         <th>CV</th>
                         <th>Status</th>
                         <th>Reviewer Comments</th>
+                        <th>Action</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -234,6 +252,18 @@ export default function StudentDashboard({ user, onLogout }) {
                           </td>
                           <td>{renderStatus(app.acceptance)}</td>
                           <td>{app.comments || '-'}</td>
+                          <td>
+                            {app.acceptance === null ? (
+                              <button
+                                type="button"
+                                className="btn btn-secondary"
+                                disabled={withdrawingId === app.id}
+                                onClick={() => handleWithdraw(app)}
+                              >
+                                {withdrawingId === app.id ? 'Withdrawing...' : 'Withdraw'}
+                              </button>
+                            ) : '-'}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -75,5 +76,15 @@ public class StudentPlacementController {
             .contentType(MediaType.APPLICATION_PDF)
             .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
             .body(resource);
+    }
+
+    @DeleteMapping("/applications/{applicationId}")
+    @Operation(summary = "Withdraw a pending application")
+    public ResponseEntity<Void> withdrawApplication(
+        Authentication authentication,
+        @PathVariable Integer applicationId
+    ) {
+        studentPlacementService.withdrawPendingApplication(authentication.getName(), applicationId);
+        return ResponseEntity.noContent().build();
     }
 }

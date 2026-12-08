@@ -78,7 +78,7 @@ a {
 }
 
 .container {
-  max-width: 1040px;
+  max-width: 1200px;
   margin: 1.5rem auto;
   padding: 0 1rem;
   display: flex;
@@ -174,16 +174,27 @@ a {
 }
 
 .table-wrap {
+  width: 100%;
+  min-width: 0;
   overflow-x: auto;
 }
 
 .table-input {
+  width: 100%;
+  min-width: 105px;
+  max-width: 160px;
   padding: 0.4rem 0.5rem;
   border: 1px solid #d1d5db;
   border-radius: 4px;
   font-family: inherit;
   font-size: 0.85rem;
   background: #ffffff;
+}
+
+.action-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
 }
 
 table {
@@ -194,7 +205,7 @@ table {
 
 th, td {
   text-align: left;
-  padding: 0.6rem 0.75rem;
+  padding: 0.55rem 0.6rem;
   border-bottom: 1px solid #e5e7eb;
 }
 
@@ -248,6 +259,11 @@ th {
 
 .btn-block {
   width: 100%;
+}
+
+.btn-sm {
+  padding: 0.35rem 0.65rem;
+  font-size: 0.8rem;
 }
 
 .badge {

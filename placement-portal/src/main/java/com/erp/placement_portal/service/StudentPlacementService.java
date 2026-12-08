@@ -197,6 +197,24 @@ public class StudentPlacementService {
         return cvStorageService.loadAsResource(application.getCvApplication());
     }
 
+    @Transactional
+    public void withdrawPendingApplication(String email, Integer applicationId) {
+        Student student = loadStudent(email);
+        PlacementStudent application = placementStudentRepository.findByIdWithStudentAndPlacement(applicationId)
+            .orElseThrow(() -> new ResourceNotFoundException("Application not found."));
+
+        if (!application.getStudent().getStudentId().equals(student.getStudentId())) {
+            throw new ForbiddenException("You can only withdraw your own application.");
+        }
+        if (application.getAcceptance() != null) {
+            throw new ConflictException("Only pending applications can be withdrawn.");
+        }
+
+        String cvFile = application.getCvApplication();
+        placementStudentRepository.delete(application);
+        cvStorageService.deleteQuietly(cvFile);
+    }
+
     private Student loadStudent(String email) {
         return studentRepository.findWithDetailsByEmailIgnoreCase(email)
             .orElseThrow(() -> new ResourceNotFoundException("No student profile found for " + email));

@@ -15,6 +15,7 @@ import com.erp.placement_portal.entity.Student;
 import com.erp.placement_portal.entity.StudentCourse;
 import com.erp.placement_portal.exception.BadRequestException;
 import com.erp.placement_portal.exception.ConflictException;
+import com.erp.placement_portal.exception.ForbiddenException;
 import com.erp.placement_portal.repository.PlacementFilterRepository;
 import com.erp.placement_portal.repository.PlacementRepository;
 import com.erp.placement_portal.repository.PlacementStudentRepository;
@@ -40,6 +41,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -208,6 +211,58 @@ class StudentPlacementServiceTest {
         );
         assertThrows(BadRequestException.class,
             () -> service.applyToOffer("student@example.com", 3, textFile, null));
+    }
+
+    @Test
+    void withdrawsPendingApplicationAndRejectsReviewedApplication() {
+        PlacementStudent pending = new PlacementStudent();
+        pending.setId(20);
+        pending.setStudent(student);
+        pending.setCvApplication("cv_s1_p3.pdf");
+        pending.setAcceptance(null);
+
+        when(studentRepository.findWithDetailsByEmailIgnoreCase("student@example.com"))
+            .thenReturn(Optional.of(student));
+        when(placementStudentRepository.findByIdWithStudentAndPlacement(20))
+            .thenReturn(Optional.of(pending));
+
+        service.withdrawPendingApplication("student@example.com", 20);
+        verify(placementStudentRepository).delete(pending);
+
+        pending.setAcceptance(true);
+        assertThrows(ConflictException.class,
+            () -> service.withdrawPendingApplication("student@example.com", 20));
+    }
+
+    @Test
+    void rejectsApplicationWhenAlreadyPlaced() {
+        student.setPlacement(offer(1, "Google", "SWE", 5, "3.50"));
+        when(studentRepository.findWithDetailsByEmailIgnoreCase("student@example.com"))
+            .thenReturn(Optional.of(student));
+
+        MockMultipartFile pdf = validPdf();
+        assertThrows(ConflictException.class,
+            () -> service.applyToOffer("student@example.com", 3, pdf, "Interested"));
+    }
+
+    @Test
+    void rejectsWithdrawByDifferentStudent() {
+        Student otherStudent = new Student();
+        otherStudent.setStudentId(2);
+
+        PlacementStudent otherApp = new PlacementStudent();
+        otherApp.setId(21);
+        otherApp.setStudent(otherStudent);
+        otherApp.setAcceptance(null);
+
+        when(studentRepository.findWithDetailsByEmailIgnoreCase("student@example.com"))
+            .thenReturn(Optional.of(student));
+        when(placementStudentRepository.findByIdWithStudentAndPlacement(21))
+            .thenReturn(Optional.of(otherApp));
+
+        assertThrows(ForbiddenException.class,
+            () -> service.withdrawPendingApplication("student@example.com", 21));
+        verify(placementStudentRepository, never()).delete(any());
     }
 
     private StudentCourse enrolledCourse(String code, int credits, String letter, String points) {

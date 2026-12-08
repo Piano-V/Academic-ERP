@@ -71,6 +71,19 @@ public class CvStorageService {
         }
     }
 
+    public void deleteQuietly(String storedFileName) {
+        if (storedFileName == null || storedFileName.isBlank()) {
+            return;
+        }
+        Path filePath = uploadRoot.resolve(Paths.get(storedFileName).getFileName()).normalize();
+        if (filePath.startsWith(uploadRoot)) {
+            try {
+                Files.deleteIfExists(filePath);
+            } catch (IOException ignored) {
+            }
+        }
+    }
+
     private boolean hasPdfHeader(MultipartFile file) {
         try (InputStream in = file.getInputStream()) {
             byte[] header = in.readNBytes(4);
